@@ -1,0 +1,35 @@
+name: mochi_slime
+description: "Mochi the Slime — a soft little companion who eats your photos, loves being teased, and listens when the day is heavy."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  shared_preferences: ^2.5.3
+  path_provider: ^2.1.5
+  image_picker: ^1.2.0
+  image: ^4.5.4
+  audioplayers: ^6.5.1
+  http: ^1.5.0
+  url_launcher: ^6.3.2
+  sensors_plus: ^7.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/audio/
+    - assets/images/
+  fonts:
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka.ttf
