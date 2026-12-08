@@ -149,11 +149,26 @@ class _ChatScreenState extends State<ChatScreen> {
                               return _TypingBubble(app: app);
                             }
                             final message = messages[index];
-                            return _MessageBubble(
-                              app: app,
-                              message: message,
-                              onHelpline: _openHelpline,
-                              onBreathe: () => showBreathingSheet(context, app),
+                            return AnimatedSwitcher(
+                              key: ValueKey(
+                                'msg-$index-${message.isUser ? 0 : 1}',
+                              ),
+                              duration: const Duration(milliseconds: 320),
+                              switchInCurve: Curves.easeOutBack,
+                              switchOutCurve: Curves.easeIn,
+                              transitionBuilder: (child, animation) {
+                                return FadeTransition(
+                                  opacity: animation,
+                                  child: child,
+                                );
+                              },
+                              child: _MessageBubble(
+                                app: app,
+                                message: message,
+                                onHelpline: _openHelpline,
+                                onBreathe: () =>
+                                    showBreathingSheet(context, app),
+                              ),
                             );
                           },
                         ),

@@ -8,7 +8,8 @@ feels heavy.
 ## What is inside
 
 - **A reactive slime** painted entirely with Flutter canvas code: breathing,
-  blinking, squash-and-stretch, expressions, particles and a little sprout.
+  blinking, mood-driven squash-and-stretch, animated expressions, speech
+  bubbles, particles and a gently glowing body.
 - **Teasing with boundaries** - poke, double-tap, tickle, hold, rub, drag or
   shake the slime. Too much teasing makes Mochi huffy; saying sorry helps.
 - **Photo feeding** - pick a camera or gallery image, watch Mochi examine colour,

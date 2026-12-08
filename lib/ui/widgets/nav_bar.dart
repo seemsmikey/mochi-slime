@@ -56,10 +56,15 @@ class MochiNavBar extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        _items[i].$1,
-                        size: 21,
-                        color: selected ? Palette.mintDeep : Palette.inkFaint,
+                      AnimatedScale(
+                        scale: selected ? 1.12 : 1.0,
+                        duration: const Duration(milliseconds: 240),
+                        curve: Curves.elasticOut,
+                        child: Icon(
+                          _items[i].$1,
+                          size: 21,
+                          color: selected ? Palette.mintDeep : Palette.inkFaint,
+                        ),
                       ),
                       const SizedBox(height: 3),
                       Text(

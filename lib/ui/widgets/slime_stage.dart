@@ -172,10 +172,27 @@ class SlimeStageState extends State<SlimeStage> with TickerProviderStateMixin {
         final skin = widget.app.skin;
         final mood = widget.app.mood;
         final speech = widget.app.speech;
+        final double expressionSquish = switch (mood) {
+          Mood.excited => .16,
+          Mood.happy => .08,
+          Mood.loved => .07,
+          Mood.angry => .14,
+          Mood.annoyed => .07,
+          Mood.scared => .1,
+          Mood.sad => .06,
+          Mood.sick => .09,
+          Mood.hungry => .08,
+          Mood.dizzy => .12,
+          Mood.sleepy => .05,
+          Mood.curious => .05,
+          Mood.eating => .05,
+          Mood.content => 0,
+        };
         final squish = _squish.isAnimating
             ? math.sin(_squish.value * math.pi)
-            : 0.0;
+            : expressionSquish;
         final breathe = math.sin(_breathe.value * math.pi * 2);
+        final stretch = mood == Mood.excited ? .12 : 0;
 
         return LayoutBuilder(
           builder: (context, constraints) {
@@ -256,8 +273,8 @@ class SlimeStageState extends State<SlimeStage> with TickerProviderStateMixin {
                             0,
                           ),
                           child: Transform.scale(
-                            scaleX: 1 + squish * .11,
-                            scaleY: 1 - squish * .11,
+                            scaleX: 1 + (squish - stretch) * .16,
+                            scaleY: 1 + (squish + stretch) * .16,
                             alignment: Alignment.bottomCenter,
                             child: SizedBox(
                               width: math.min(width * .9, 390),
@@ -320,18 +337,21 @@ class _SpeechArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 260),
+      duration: const Duration(milliseconds: 340),
       switchInCurve: Curves.easeOutBack,
       switchOutCurve: Curves.easeIn,
       transitionBuilder: (child, animation) {
-        return FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween(
-              begin: const Offset(0, .14),
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
+        return ScaleTransition(
+          scale: Tween<double>(begin: .82, end: 1).animate(animation),
+          child: FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween(
+                begin: Offset(0, .14),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
           ),
         );
       },
@@ -632,13 +652,21 @@ class SlimePainter extends CustomPainter {
   }
 
   void _paintGlow(Canvas canvas, double cx, double cy, double radius) {
-    final shader = RadialGradient(
-      colors: [
-        skin.light.withValues(alpha: .38),
-        skin.light.withValues(alpha: 0),
-      ],
-    ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: radius));
-    canvas.drawCircle(Offset(cx, cy), radius, Paint()..shader = shader);
+    final glowPulse = 1 + .14 * math.sin(t * math.pi * 2);
+    final shader =
+        RadialGradient(
+          colors: [
+            skin.light.withValues(alpha: .38 * glowPulse),
+            skin.light.withValues(alpha: 0),
+          ],
+        ).createShader(
+          Rect.fromCircle(center: Offset(cx, cy), radius: radius * glowPulse),
+        );
+    canvas.drawCircle(
+      Offset(cx, cy),
+      radius * glowPulse,
+      Paint()..shader = shader,
+    );
   }
 
   void _paintHighlights(
@@ -1099,18 +1127,19 @@ class SlimePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     for (final sx in [-1.0, 1.0]) {
       final base = Offset(cx + sx * rx * .72, cy - ry * .85);
+      final drift = math.sin(t * math.pi * 2) * 3;
       final path = Path()
-        ..moveTo(base.dx, base.dy)
+        ..moveTo(base.dx + drift * sx, base.dy)
         ..quadraticBezierTo(
-          base.dx + sx * 14,
+          base.dx + sx * 14 + drift * sx,
           base.dy - 16,
-          base.dx,
+          base.dx + drift * sx,
           base.dy - 30,
         )
         ..quadraticBezierTo(
-          base.dx - sx * 12,
+          base.dx - sx * 12 + drift * sx,
           base.dy - 44,
-          base.dx,
+          base.dx + drift * sx,
           base.dy - 54,
         );
       canvas.drawPath(path, paint);
@@ -1119,9 +1148,25 @@ class SlimePainter extends CustomPainter {
 
   void _paintHearts(Canvas canvas, double cx, double cy, double rx, double ry) {
     final paint = Paint()..color = Palette.pinkDeep.withValues(alpha: .5);
-    _heartEye(canvas, Offset(cx - rx * .85, cy - ry * .72), rx * .06, paint);
-    _heartEye(canvas, Offset(cx + rx * .9, cy - ry * .4), rx * .045, paint);
-    _heartEye(canvas, Offset(cx + rx * .74, cy - ry * .98), rx * .035, paint);
+    final pulse = .85 + .15 * math.sin(t * math.pi * 2);
+    _heartEye(
+      canvas,
+      Offset(cx - rx * .85 * pulse, cy - ry * .72 * pulse),
+      rx * .06 * pulse,
+      paint,
+    );
+    _heartEye(
+      canvas,
+      Offset(cx + rx * .9 * pulse, cy - ry * .4 * pulse),
+      rx * .045 * pulse,
+      paint,
+    );
+    _heartEye(
+      canvas,
+      Offset(cx + rx * .74 * pulse, cy - ry * .98 * pulse),
+      rx * .035 * pulse,
+      paint,
+    );
   }
 
   void _paintSleep(Canvas canvas, double cx, double cy, double rx, double ry) {
@@ -1149,7 +1194,8 @@ class SlimePainter extends CustomPainter {
   }
 
   void _paintTear(Canvas canvas, double cx, double cy, double rx, double ry) {
-    final c = Offset(cx - rx * .46, cy + ry * .02);
+    final wobble = 1 + .18 * math.sin(t * math.pi * 2);
+    final c = Offset(cx - rx * .46 * wobble, cy + ry * .02);
     final path = Path()
       ..moveTo(c.dx, c.dy - rx * .06)
       ..quadraticBezierTo(
@@ -1169,7 +1215,8 @@ class SlimePainter extends CustomPainter {
   }
 
   void _paintSweat(Canvas canvas, double cx, double cy, double rx, double ry) {
-    final c = Offset(cx + rx * .62, cy - ry * .5);
+    final wobble = 1 + .16 * math.sin(t * math.pi * 2 + .7);
+    final c = Offset(cx + rx * .62 * wobble, cy - ry * .5);
     final path = Path()
       ..moveTo(c.dx, c.dy - rx * .07)
       ..quadraticBezierTo(
@@ -1189,10 +1236,11 @@ class SlimePainter extends CustomPainter {
   }
 
   void _paintDrool(Canvas canvas, double cx, double cy, double rx, double ry) {
+    final drip = .7 + .3 * math.sin(t * math.pi * 2);
     final paint = Paint()
-      ..color = Palette.sky.withValues(alpha: .65)
+      ..color = Palette.sky.withValues(alpha: .65 * drip)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
+      ..strokeWidth = 2.5 * drip
       ..strokeCap = StrokeCap.round;
     final path = Path()
       ..moveTo(cx + rx * .05, cy + ry * .45)
@@ -1200,7 +1248,7 @@ class SlimePainter extends CustomPainter {
         cx + rx * .07,
         cy + ry * .57,
         cx + rx * .03,
-        cy + ry * .65,
+        cy + ry * (0.45 + drip * .2),
       );
     canvas.drawPath(path, paint);
   }
